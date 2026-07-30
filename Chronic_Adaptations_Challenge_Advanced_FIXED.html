@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chronic Adaptations Challenge – Advanced</title>
+<style>
+:root{--navy:#0f2747;--blue:#2474e5;--light:#f3f7fc;--ink:#162033;--green:#16824b;--red:#c23b3b;--gold:#d99a18}
+*{box-sizing:border-box} body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:linear-gradient(135deg,#edf3fb,#fbfdff);color:var(--ink)}
+header{background:var(--navy);color:white;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(1.25rem,3vw,1.9rem)} .sub{opacity:.82;font-size:.9rem}
+.stats{display:flex;gap:9px;flex-wrap:wrap} .pill{background:#ffffff18;border:1px solid #ffffff28;border-radius:999px;padding:7px 11px;font-weight:700}
+main{max-width:1100px;margin:24px auto;padding:0 16px 36px} .panel{background:white;border:1px solid #e3e9f1;border-radius:18px;padding:23px;box-shadow:0 12px 35px #17345c18}
+.hidden{display:none!important} button,select{font:inherit} button{border:0;border-radius:12px;padding:12px 17px;font-weight:800;cursor:pointer}
+.primary{background:var(--blue);color:white} .secondary{background:#e9eef6;color:var(--navy)} .danger{background:#fff0f0;color:var(--red);border:1px solid #f2caca}
+.setup{display:grid;grid-template-columns:1.2fr .8fr;gap:22px} .rules{background:var(--light);border-radius:14px;padding:17px} li{margin:8px 0;line-height:1.4}
+label{display:block;font-weight:800;margin:14px 0 7px} select{padding:10px;border:1px solid #ccd5e1;border-radius:10px;width:100%}
+.topline{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap} .progress{height:11px;background:#e8edf4;border-radius:999px;overflow:hidden;margin:16px 0}
+.bar{height:100%;background:var(--blue);width:0;transition:.25s} .prompt{color:#667085;font-weight:700} .question{margin:18px 0;padding:20px;background:#f7faff;border-left:6px solid var(--blue);border-radius:12px;font-size:clamp(1.15rem,3vw,1.65rem);font-weight:850}
+.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px} .option{text-align:left;background:white;border:2px solid #dfe6ef;color:var(--ink);min-height:58px}
+.option:hover{border-color:#8db8f5} .correct{background:#e9f8ef!important;border-color:var(--green)!important;color:#0f6538!important} .wrong{background:#fff0f0!important;border-color:var(--red)!important;color:#9f2929!important}
+.feedback{display:none;margin-top:14px;border-radius:10px;padding:13px;font-weight:750;line-height:1.4} .feedback.show{display:block} .good{background:#e9f8ef;color:#0f6538} .bad{background:#fff0f0;color:#9f2929}
+.actions{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px} .hearts{font-size:1.3rem;letter-spacing:2px} .result{text-align:center} .big{font-size:3rem;font-weight:900;color:var(--navy)} .badge{display:inline-block;padding:9px 14px;border-radius:999px;font-weight:900}
+.pass{background:#e9f8ef;color:#0f6538} .fail{background:#fff0f0;color:#9f2929} .roundmap{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px} .roundmap div{background:#eef3fa;padding:11px;border-radius:10px;text-align:center;font-weight:750}
+.timerwarn{color:#ffda7a} .small{font-size:.9rem;color:#667085} .boss{border-left-color:var(--gold);background:#fffaf0}
+@media(max-width:760px){.setup,.options,.roundmap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<div><h1>Chronic Adaptations Challenge</h1><div class="sub">Advanced randomized retrieval game</div></div>
+<div class="stats">
+<div class="pill">Round <span id="roundStat">—</span></div>
+<div class="pill">Score <span id="scoreStat">0</span></div>
+<div class="pill">Streak <span id="streakStat">0</span></div>
+<div class="pill">Time <span id="timeStat">∞</span></div>
+</div>
+</header>
+
+<main>
+<section id="setup" class="panel">
+<div class="setup">
+<div>
+<h2>Four-round classroom challenge</h2>
+<p>Students classify, match, apply and then face a timed boss battle. Every reset randomizes questions and answer positions.</p>
+<label for="timerSelect">Game timer</label>
+<select id="timerSelect">
+<option value="0">Untimed</option><option value="300">5 minutes</option><option value="600">10 minutes</option>
+</select>
+<br><br><button class="primary" id="start">Start Game</button>
+</div>
+<div class="rules">
+<h3>Rounds</h3>
+<ol>
+<li><b>Classify:</b> 10 points each; 90% required.</li>
+<li><b>Match:</b> description and benefit; 15 points each.</li>
+<li><b>Mastery:</b> category, description, benefit and sport; 30 points.</li>
+<li><b>Boss Battle:</b> 60 seconds; +20 correct, −5 incorrect.</li>
+</ol>
+<p><b>Streak multipliers:</b> ×1.5 after 5, ×2 after 10.</p>
+</div>
+</div>
+</section>
+
+<section id="game" class="panel hidden">
+<div class="topline"><div><h2 id="roundTitle"></h2><div id="qnum" class="small"></div></div><button class="danger" id="reset">Reset & Randomize</button></div>
+<div class="progress"><div id="bar" class="bar"></div></div>
+<div id="prompt" class="prompt"></div><div id="question" class="question"></div><div id="options" class="options"></div>
+<div id="feedback" class="feedback"></div>
+<div class="actions"><div class="hearts" id="hearts">❤️❤️❤️</div><button class="primary hidden" id="next">Next</button></div>
+</section>
+
+<section id="result" class="panel result hidden">
+<h2 id="resultTitle"></h2><div class="big" id="resultScore"></div><div id="badge" class="badge"></div><p id="resultMsg"></p>
+<div class="roundmap"><div>Round 1<br>Classify</div><div>Round 2<br>Match</div><div>Round 3<br>Mastery</div><div>Round 4<br>Boss</div></div><br>
+<button class="primary hidden" id="continue">Continue</button> <button class="secondary" id="again">Restart</button>
+</section>
+</main>
+
+<script>
+const DATA=[{"name": "Increased left ventricle size and volume (hypertrophy)", "categories": ["Aerobic Cardiovascular"], "description": "The ventricular chambers increase in size and volume.", "benefit": "Stroke volume and cardiac output increase because more blood can be ejected per beat.", "sport": "Distance running"}, {"name": "Increased capillarisation of heart muscle", "categories": ["Aerobic Cardiovascular"], "description": "More capillaries develop around the heart muscle.", "benefit": "The heart receives more oxygen, supporting sustained aerobic performance and recovery.", "sport": "Road cycling"}, {"name": "Increased cardiac output during maximal exercise", "categories": ["Aerobic Cardiovascular"], "description": "Maximal cardiac output increases mainly because stroke volume increases.", "benefit": "More oxygenated blood can be delivered to working muscles at maximal effort.", "sport": "1500 m running"}, {"name": "Faster heart-rate recovery", "categories": ["Aerobic Cardiovascular"], "description": "Heart rate returns to pre-exercise levels more quickly after exercise.", "benefit": "The athlete recovers faster between efforts.", "sport": "Soccer"}, {"name": "Increased capillarisation of skeletal muscle", "categories": ["Aerobic Cardiovascular"], "description": "More capillaries surround the working skeletal muscles.", "benefit": "Oxygen delivery, nutrient supply and by-product removal improve.", "sport": "Triathlon"}, {"name": "Increased blood volume, red blood cells and haemoglobin", "categories": ["Aerobic Cardiovascular"], "description": "Blood volume and the amount of red blood cells and haemoglobin increase.", "benefit": "More oxygen can be transported to and used by the working muscles.", "sport": "Marathon"}, {"name": "Increased a-vO₂ difference", "categories": ["Aerobic Cardiovascular", "Aerobic Muscular"], "description": "Working muscles extract more oxygen from the blood, increasing the arterial–venous oxygen difference.", "benefit": "More oxygen is available in the muscle for faster aerobic ATP production.", "sport": "Distance swimming"}, {"name": "Decreased resting heart rate and heart rate at submaximal intensity", "categories": ["Aerobic Cardiovascular"], "description": "The heart beats less often because stroke volume has increased.", "benefit": "The heart works more efficiently at rest and during submaximal exercise.", "sport": "Cross-country running"}, {"name": "Decreased blood pressure", "categories": ["Aerobic Cardiovascular"], "description": "Systolic and diastolic blood pressure may decrease following aerobic training.", "benefit": "The cardiovascular system operates more efficiently with less pressure.", "sport": "General endurance training"}, {"name": "Increased pulmonary ventilation at maximal intensity", "categories": ["Aerobic Respiratory"], "description": "Maximal ventilation rises because tidal volume and respiratory frequency increase.", "benefit": "More air can enter and leave the lungs during maximal exercise.", "sport": "2000 m rowing"}, {"name": "Increased pulmonary diffusion", "categories": ["Aerobic Respiratory"], "description": "Oxygen moves from the alveoli into the blood more effectively.", "benefit": "More oxygen reaches working muscles, increasing aerobic ATP production.", "sport": "Distance cycling"}, {"name": "Increased effective alveolar surface area", "categories": ["Aerobic Respiratory"], "description": "More alveoli are supplied with blood through greater capillary recruitment.", "benefit": "Gas exchange and pulmonary diffusion improve.", "sport": "Long-course swimming"}, {"name": "Increased tidal volume", "categories": ["Aerobic Respiratory"], "description": "More air can be inspired with each breath.", "benefit": "Maximal ventilation and oxygen availability increase.", "sport": "Rowing"}, {"name": "Decreased ventilation at rest and submaximal exercise", "categories": ["Aerobic Respiratory"], "description": "Less total air needs to be moved because the respiratory system is more efficient.", "benefit": "The same workload can be sustained with a lower ventilatory demand.", "sport": "Steady-state running"}, {"name": "Decreased respiratory frequency at rest and submaximal exercise", "categories": ["Aerobic Respiratory"], "description": "Breathing frequency falls because pulmonary function and oxygen extraction improve.", "benefit": "The athlete meets oxygen demands with fewer breaths.", "sport": "Cycling"}, {"name": "Increased myoglobin content", "categories": ["Aerobic Muscular"], "description": "The amount of myoglobin in muscle increases.", "benefit": "More oxygen can be transported within the muscle to the mitochondria.", "sport": "Distance running"}, {"name": "Increased size and number of mitochondria", "categories": ["Aerobic Muscular"], "description": "Mitochondria become larger and more numerous.", "benefit": "More fuel can be oxidised and aerobic ATP can be produced faster.", "sport": "Triathlon"}, {"name": "Increased muscular fuel stores and oxidative enzymes", "categories": ["Aerobic Muscular"], "description": "Glycogen, triglyceride stores and oxidative enzymes increase.", "benefit": "Aerobic ATP production improves and reliance on anaerobic glycolysis is delayed.", "sport": "Marathon"}, {"name": "Increased oxidation of glucose and triglycerides", "categories": ["Aerobic Muscular"], "description": "The muscles become more efficient at breaking down carbohydrate and fat for energy.", "benefit": "Glycogen is spared and fatigue is delayed.", "sport": "Long-distance cycling"}, {"name": "Adaptation of muscle fibre type", "categories": ["Aerobic Muscular"], "description": "Some fast-twitch fibres develop more oxidative characteristics.", "benefit": "The muscles become better suited to sustained aerobic work.", "sport": "Distance swimming"}, {"name": "Muscular hypertrophy", "categories": ["Anaerobic Muscular"], "description": "The cross-sectional area of muscle increases.", "benefit": "Larger fast-twitch fibres produce greater strength and force.", "sport": "Weightlifting"}, {"name": "Increased muscular stores of ATP, ATPase, creatine kinase and phosphocreatine", "categories": ["Anaerobic Muscular"], "description": "ATP-PC fuel stores and associated enzymes increase.", "benefit": "ATP can be resynthesised faster during explosive efforts.", "sport": "100 m sprint"}, {"name": "Increased glycolytic capacity", "categories": ["Anaerobic Muscular"], "description": "The rate at which glycogen is broken down through anaerobic glycolysis increases.", "benefit": "More ATP can be supplied during high-intensity efforts.", "sport": "400 m sprint"}, {"name": "Increased lactate tolerance", "categories": ["Anaerobic Muscular"], "description": "Buffering capacity increases, helping neutralise hydrogen ions.", "benefit": "Fatigue is delayed during intense anaerobic exercise.", "sport": "800 m running"}, {"name": "Cardiac hypertrophy from anaerobic training", "categories": ["Anaerobic Muscular"], "description": "The ventricular walls become thicker following anaerobic training.", "benefit": "The heart can contract and eject blood more forcefully.", "sport": "Powerlifting"}, {"name": "Increased motor unit recruitment", "categories": ["Anaerobic Neuromuscular"], "description": "A greater number of motor units can be activated.", "benefit": "More muscle fibres contribute, increasing force and speed.", "sport": "Shot put"}, {"name": "Increased firing rate of motor units", "categories": ["Anaerobic Neuromuscular"], "description": "Motor neurons send impulses to muscles more frequently.", "benefit": "Muscles contract more rapidly and forcefully.", "sport": "Sprinting"}, {"name": "Reduction in inhibitory signals", "categories": ["Anaerobic Neuromuscular"], "description": "Training reduces the limiting effect of protective inhibitory signals.", "benefit": "The athlete can produce greater force through the trained muscles.", "sport": "Olympic lifting"}];
+const CATS=["Aerobic Respiratory","Aerobic Cardiovascular","Aerobic Muscular","Anaerobic Muscular","Anaerobic Neuromuscular"];
+const $=id=>document.getElementById(id);
+let round=1, deck=[], i=0, correct=0, score=0, streak=0, lives=3, answered=false, timer=0, timerId=null, bossEnd=0;
+
+function shuffle(a){a=[...a];for(let x=a.length-1;x>0;x--){let y=Math.floor(Math.random()*(x+1));[a[x],a[y]]=[a[y],a[x]]}return a}
+function multiplier(){return streak>=10?2:streak>=5?1.5:1}
+function update(){$("roundStat").textContent=round;$("scoreStat").textContent=score;$("streakStat").textContent=streak;$("hearts").textContent="❤️".repeat(Math.max(0,lives))+"🖤".repeat(Math.max(0,3-lives))}
+function startTimer(sec){clearInterval(timerId);timer=sec;if(!sec){$("timeStat").textContent="∞";return}timerId=setInterval(()=>{timer--;displayTime();if(timer<=0){clearInterval(timerId);finishGame("Time expired")}},1000);displayTime()}
+function displayTime(){let m=Math.floor(timer/60),s=timer%60;$("timeStat").textContent=`${m}:${String(s).padStart(2,"0")}`; $("timeStat").classList.toggle("timerwarn",timer<=30)}
+function start(){round=1;score=0;streak=0;lives=3;startTimer(+$("timerSelect").value);beginRound()}
+function beginRound(){deck=shuffle(DATA);i=0;correct=0;answered=false;$("setup").classList.add("hidden");$("result").classList.add("hidden");$("game").classList.remove("hidden");update();render()}
+function title(){return ["","Round 1: Classify","Round 2: Match Description & Benefit","Round 3: Full Mastery","Round 4: Boss Battle"][round]}
+function render(){
+if(round===4)return renderBoss();
+answered=false;$("feedback").className="feedback";$("next").classList.add("hidden");$("roundTitle").textContent=title();$("qnum").textContent=`Question ${i+1} of ${deck.length}`;$("bar").style.width=`${i/deck.length*100}%`;
+const q=deck[i], opts=$("options");opts.innerHTML="";$("question").className="question";
+if(round===1){
+$("prompt").textContent="Which category or categories can correctly classify this adaptation?";$("question").textContent=q.name;
+shuffle(CATS).forEach(c=>addOption(c,(b)=>answerCategory(c,q,b)));
+} else if(round===2){
+const mode=shuffle(["name","description","benefit"])[0];
+if(mode==="name"){$("prompt").textContent="Match this adaptation to the correct description and benefit.";$("question").textContent=q.name;makeMatch(q,"description")}
+if(mode==="description"){$("prompt").textContent="Which adaptation matches this description?";$("question").textContent=q.description;makeNames(q)}
+if(mode==="benefit"){$("prompt").textContent="Which adaptation produces this benefit?";$("question").textContent=q.benefit;makeNames(q)}
+} else {
+$("prompt").textContent="Select the fully correct category, description, benefit and sporting example.";$("question").textContent=q.name;
+let ds=shuffle(DATA.filter(x=>x!==q)).slice(0,3);shuffle([q,...ds]).forEach(x=>addOption(`<b>${x.categories.join(" OR ")}</b><br>${x.description}<br><em>Benefit:</em> ${x.benefit}<br><em>Sport:</em> ${x.sport}`,(b)=>answerObject(x,q,b),true));
+}
+}
+function addOption(text,fn,html=false){let b=document.createElement("button");b.className="option";if(html)b.innerHTML=text;else b.textContent=text;b.onclick=()=>{if(!answered)fn(b)};$("options").appendChild(b)}
+function makeMatch(q){let ds=shuffle(DATA.filter(x=>x!==q)).slice(0,3);shuffle([q,...ds]).forEach(x=>addOption(`<b>${x.description}</b><br><em>Benefit:</em> ${x.benefit}`,(b)=>answerObject(x,q,b),true))}
+function makeNames(q){let ds=shuffle(DATA.filter(x=>x!==q)).slice(0,3);shuffle([q,...ds]).forEach(x=>addOption(x.name,(b)=>answerObject(x,q,b)))}
+function lock(){[...$("options").children].forEach(b=>b.disabled=true)}
+function award(base){streak++;let pts=Math.round(base*multiplier());score+=pts;correct++;return pts}
+function miss(){streak=0;lives=Math.max(0,lives-1)}
+function answerCategory(sel,q,b){answered=true;lock();let ok=q.categories.includes(sel);if(ok){b.classList.add("correct");let pts=award(10);feedback(true,`Correct. ${q.name} can be classified as ${q.categories.join(" or ")}. +${pts} points.`)}else{b.classList.add("wrong");miss();feedback(false,`Correct classification: ${q.categories.join(" or ")}.`)}update()}
+function answerObject(sel,q,b){answered=true;lock();let ok=sel===q;if(ok){b.classList.add("correct");let pts=award(round===3?30:15);feedback(true,`Correct. +${pts} points.`)}else{b.classList.add("wrong");miss();feedback(false,`Correct answer: ${q.name} — ${q.description} Benefit: ${q.benefit}`)}update()}
+function feedback(ok,msg){$("feedback").className=`feedback show ${ok?"good":"bad"}`;$("feedback").textContent=msg;$("next").textContent=i===deck.length-1?"View Results":"Next";$("next").classList.remove("hidden")}
+function next(){i++;if(i>=deck.length)finishRound();else render()}
+function finishRound(){let pct=Math.round(correct/deck.length*100);$("game").classList.add("hidden");$("result").classList.remove("hidden");$("resultTitle").textContent=`${title()} Complete`;$("resultScore").textContent=`${correct} / ${deck.length} (${pct}%)`;let pass=round!==1||pct>=90;$("badge").className=`badge ${pass?"pass":"fail"}`;$("badge").textContent=pass?(round===3?"BOSS BATTLE UNLOCKED":"ROUND CLEARED"):"90% REQUIRED";$("resultMsg").textContent=pass?`Current score: ${score} points.`:"Round 2 remains locked. Restart for a new randomized order.";$("continue").classList.toggle("hidden",!pass||round===4);$("continue").textContent=round===3?"Start Boss Battle":`Begin Round ${round+1}`}
+function advance(){round++;if(round===4){bossEnd=Date.now()+60000;clearInterval(timerId);timer=60;timerId=setInterval(()=>{timer=Math.max(0,Math.ceil((bossEnd-Date.now())/1000));displayTime();if(timer<=0)finishBoss()},250)}beginRound()}
+function renderBoss(){answered=false;$("roundTitle").textContent=title();$("prompt").textContent="Answer as many as possible in 60 seconds. +20 correct, −5 incorrect.";$("qnum").textContent="Boss question";$("bar").style.width=`${(60-timer)/60*100}%`;let q=shuffle(DATA)[0];$("question").className="question boss";let mode=shuffle(["category","description","benefit"])[0],opts=$("options");opts.innerHTML="";
+if(mode==="category"){$("question").textContent=q.name;shuffle(CATS).forEach(c=>addOption(c,(b)=>bossAnswer(q.categories.includes(c),b,q.categories.join(" or "))))}
+else if(mode==="description"){$("question").textContent=q.description;let ds=shuffle(DATA.filter(x=>x!==q)).slice(0,3);shuffle([q,...ds]).forEach(x=>addOption(x.name,(b)=>bossAnswer(x===q,b,q.name)))}
+else{$("question").textContent=q.benefit;let ds=shuffle(DATA.filter(x=>x!==q)).slice(0,3);shuffle([q,...ds]).forEach(x=>addOption(x.name,(b)=>bossAnswer(x===q,b,q.name)))}
+$("feedback").className="feedback";$("next").classList.add("hidden");update()}
+function bossAnswer(ok,b,answer){if(ok){score+=20;streak++;b.classList.add("correct")}else{score=Math.max(0,score-5);streak=0;b.classList.add("wrong")}update();setTimeout(renderBoss,250)}
+function finishBoss(){clearInterval(timerId);$("game").classList.add("hidden");$("result").classList.remove("hidden");$("resultTitle").textContent="Boss Battle Complete";$("resultScore").textContent=`${score} points`;$("badge").className="badge pass";$("badge").textContent="CHALLENGE COMPLETE";$("resultMsg").textContent="Restart to generate a completely new randomized game.";$("continue").classList.add("hidden")}
+function finishGame(reason){clearInterval(timerId);$("game").classList.add("hidden");$("result").classList.remove("hidden");$("resultTitle").textContent=reason;$("resultScore").textContent=`${score} points`;$("badge").className="badge fail";$("badge").textContent="GAME OVER";$("resultMsg").textContent="Restart for a new randomized game.";$("continue").classList.add("hidden")}
+$("start").onclick=start;$("reset").onclick=start;$("next").onclick=next;$("continue").onclick=advance;$("again").onclick=start;
+</script>
+</body></html>
